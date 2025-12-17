@@ -1,0 +1,415 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>ثانوية التحدي الأهلية</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+*{font-family:"Segoe UI",Tahoma,sans-serif;box-sizing:border-box}
+body{
+margin:0;min-height:100vh;
+background:linear-gradient(135deg,#5a0f1b,#8b1e2d);
+display:flex;flex-direction:column;align-items:center;
+color:#fff;padding-bottom:120px
+}
+.glass{
+width:360px;padding:30px;
+background:rgba(255,255,255,.15);
+backdrop-filter:blur(18px);
+border-radius:18px;
+box-shadow:0 8px 32px rgba(0,0,0,.35);
+text-align:center;margin:20px 0
+}
+.logo{font-size:70px;margin-bottom:10px}
+input,button,select{
+width:100%;padding:12px;margin:8px 0;
+border:none;border-radius:8px;outline:none
+}
+button{cursor:pointer}
+.login-btn{background:#28a745;color:#fff}
+.register-btn{background:#007bff;color:#fff}
+.switch{cursor:pointer;text-decoration:underline;margin-top:10px}
+
+#home{display:none;width:95%;max-width:900px;text-align:center}
+
+#gradesTable{width:100%;border-collapse:collapse;background:#28a745}
+#gradesTable th,#gradesTable td{border:1px solid #fff;padding:8px}
+#gradesTable th{background:#218838}
+
+#chatBox{
+height:300px;overflow-y:auto;
+background:rgba(255,255,255,.1);
+border-radius:12px;padding:10px;margin-bottom:10px
+}
+
+#friendsSection{display:none;text-align:right}
+
+#callsSection{display:none}
+
+#incomingCall{
+position:fixed;top:50%;left:50%;
+transform:translate(-50%,-50%);
+display:none;z-index:999;
+width:320px
+}
+
+#bottomBar{
+position:fixed;bottom:15px;left:50%;
+transform:translateX(-50%);
+width:90%;max-width:650px;
+background:rgba(255,255,255,.18);
+backdrop-filter:blur(20px);
+border-radius:40px;
+display:none;justify-content:space-around;
+padding:12px 0;
+box-shadow:0 8px 30px rgba(0,0,0,.4)
+}
+#bottomBar button{
+background:none;border:none;color:white;
+font-size:20px;position:relative
+}
+.active-dot{
+position:absolute;bottom:-8px;left:50%;
+transform:translateX(-50%);
+width:10px;height:10px;
+background:#fff;border-radius:50%
+}
+</style>
+</head>
+
+<body>
+
+<!-- تسجيل الدخول -->
+<div class="glass" id="login">
+<div class="logo"><i class="fa-solid fa-circle-user"></i></div>
+<h2>تسجيل الدخول</h2>
+<input id="loginEmail" placeholder="البريد الإلكتروني">
+<input id="loginPassword" type="password" placeholder="كلمة المرور">
+<button class="login-btn" onclick="login()">دخول</button>
+<div class="switch" onclick="showRegister()">إنشاء حساب</div>
+<p id="errorMessage"></p>
+</div>
+
+<!-- إنشاء حساب -->
+<div class="glass" id="register" style="display:none">
+<div class="logo"><i class="fa-solid fa-user-plus"></i></div>
+<h2>إنشاء حساب</h2>
+<input id="registerEmail" placeholder="البريد الإلكتروني">
+<input id="registerPassword" type="password" placeholder="كلمة المرور">
+<button class="register-btn" onclick="registerAccount()">إنشاء</button>
+<div class="switch" onclick="showLogin()">رجوع</div>
+</div>
+
+<!-- الرئيسية -->
+<div id="home">
+<h2 id="welcomeUser"></h2>
+
+<div id="gradesSection">
+<h3>الدرجات</h3>
+<table id="gradesTable">
+<tr><th>المادة</th><th>الدرجة</th></tr>
+<tr><td>رياضيات</td><td>-</td></tr>
+<tr><td>English</td><td>-</td></tr>
+<tr><td>فيزياء</td><td>-</td></tr>
+</table>
+</div>
+
+<div id="chatSection" style="display:none">
+<h3>الدردشة</h3>
+<div id="chatBox"></div>
+<input id="chatInput" placeholder="اكتب رسالة">
+<button class="login-btn" onclick="sendMessage()">إرسال</button>
+</div>
+
+<div id="friendsSection">
+<h3>الأصدقاء</h3>
+<div id="friendList">لا يوجد</div>
+</div>
+
+<div id="callsSection">
+<h3>📞 مكالمة صوتية</h3>
+<select id="callFriend"></select>
+<button class="login-btn" onclick="startVoiceCall()">اتصال</button>
+<button style="background:#dc3545;color:#fff" onclick="hangUp()">إنهاء</button>
+<p id="callStatus"></p>
+<audio id="remoteAudio" autoplay></audio>
+</div>
+</div>
+
+<!-- إشعار اتصال وارد -->
+<div id="incomingCall" class="glass">
+<h3>📞 اتصال وارد</h3>
+<p id="callerName"></p>
+<button class="login-btn" onclick="acceptCall()">قبول</button>
+<button style="background:#dc3545;color:#fff" onclick="rejectCall()">رفض</button>
+</div>
+
+<!-- الشريط السفلي -->
+<div id="bottomBar">
+<button onclick="showSection('grades',this)"><i class="fa fa-book"></i></button>
+<button onclick="showSection('chat',this)"><i class="fa fa-comments"></i></button>
+<button onclick="showSection('friends',this)"><i class="fa fa-user-friends"></i></button>
+<button onclick="showSection('calls',this)"><i class="fa fa-phone"></i></button>
+</div><script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } 
+from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+import { 
+  getFirestore, doc, setDoc, getDoc, updateDoc,
+  collection, getDocs, addDoc, query, orderBy,
+  onSnapshot, serverTimestamp, arrayUnion
+} from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+/* 🔥 إعداد Firebase */
+const firebaseConfig = {
+  apiKey: "AIzaSyCROSZu8sokvMQzwEewCTVxSnlQJVE4oVE",
+  authDomain: "school-site-1a0db.firebaseapp.com",
+  projectId: "school-site-1a0db",
+  storageBucket: "school-site-1a0db.appspot.com",
+  messagingSenderId: "385650502776",
+  appId: "1:385650502776:web:4d1359ac13e79a2eecd18d"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+
+/* ========= واجهات ========= */
+window.showRegister = () => {
+  login.style.display = "none";
+  register.style.display = "block";
+};
+
+window.showLogin = () => {
+  register.style.display = "none";
+  login.style.display = "block";
+};
+
+/* ========= تسجيل حساب ========= */
+window.registerAccount = async () => {
+  const email = registerEmail.value.trim();
+  const password = registerPassword.value.trim();
+  if (!email || !password) return alert("أكمل البيانات");
+
+  const cred = await createUserWithEmailAndPassword(auth, email, password);
+  await setDoc(doc(db, "users", cred.user.uid), {
+    email,
+    friends: []
+  });
+
+  alert("تم إنشاء الحساب");
+  showLogin();
+};
+
+/* ========= تسجيل الدخول ========= */
+window.login = async () => {
+  try {
+    const cred = await signInWithEmailAndPassword(
+      auth,
+      loginEmail.value.trim(),
+      loginPassword.value.trim()
+    );
+
+    currentUser = cred.user;
+    login.style.display = "none";
+    home.style.display = "block";
+    bottomBar.style.display = "flex";
+    welcomeUser.innerText = "مرحبًا " + currentUser.email;
+
+    renderFriends();
+    renderMessages();
+  } catch {
+    errorMessage.innerText = "بيانات غير صحيحة";
+  }
+};
+
+/* ========= التنقل ========= */
+window.showSection = (sec, btn) => {
+  ["grades", "chat", "friends", "calls"].forEach(s => {
+    document.getElementById(s + "Section").style.display =
+      s === sec ? "block" : "none";
+  });
+  document.querySelectorAll(".active-dot").forEach(d => d.remove());
+  btn.innerHTML += `<div class="active-dot"></div>`;
+};
+
+/* ========= الدردشة ========= */
+window.sendMessage = async () => {
+  if (!chatInput.value.trim()) return;
+  await addDoc(collection(db, "messages"), {
+    user: currentUser.email,
+    text: chatInput.value,
+    timestamp: serverTimestamp()
+  });
+  chatInput.value = "";
+};
+
+function renderMessages() {
+  const q = query(collection(db, "messages"), orderBy("timestamp"));
+  onSnapshot(q, snap => {
+    chatBox.innerHTML = "";
+    snap.forEach(d => {
+      const m = d.data();
+      chatBox.innerHTML += `<div><b>${m.user}:</b> ${m.text}</div>`;
+    });
+    chatBox.scrollTop = chatBox.scrollHeight;
+  });
+}
+
+/* ========= الأصدقاء ========= */
+function renderFriends() {
+  getDoc(doc(db, "users", currentUser.uid)).then(docSnap => {
+    const friends = docSnap.data().friends || [];
+    friendList.innerText = friends.length ? friends.join(" , ") : "لا يوجد";
+
+    callFriend.innerHTML = friends
+      .map(f => `<option value="${f}">${f}</option>`)
+      .join("");
+  });
+}/* ===================================================
+   📞 مكالمات صوتية WebRTC
+=================================================== */
+
+let pc = null;
+let localStream = null;
+let callDocRef = null;
+let callTimer = null;
+let isCaller = false;
+
+const rtcConfig = {
+  iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+};
+
+/* ========= بدء مكالمة ========= */
+window.startVoiceCall = async () => {
+  if (!callFriend.value) return alert("اختر صديق");
+
+  isCaller = true;
+  callStatus.innerText = "📞 جاري الاتصال...";
+
+  localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  pc = new RTCPeerConnection(rtcConfig);
+
+  localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+  pc.ontrack = e => remoteAudio.srcObject = e.streams[0];
+
+  callDocRef = await addDoc(collection(db, "calls"), {
+    from: currentUser.email,
+    to: callFriend.value,
+    status: "calling",
+    created: serverTimestamp()
+  });
+
+  pc.onicecandidate = e => {
+    if (e.candidate) {
+      addDoc(collection(callDocRef, "candidates"), e.candidate.toJSON());
+    }
+  };
+
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await addDoc(collection(callDocRef, "offer"), offer);
+
+  listenForAnswer();
+  startCallTimer();
+};
+
+/* ========= انتظار الرد ========= */
+function listenForAnswer() {
+  onSnapshot(collection(callDocRef, "answer"), snap => {
+    snap.forEach(async d => {
+      if (!pc.currentRemoteDescription) {
+        await pc.setRemoteDescription(d.data());
+        callStatus.innerText = "🔊 تم الاتصال";
+      }
+    });
+  });
+
+  onSnapshot(collection(callDocRef, "candidates"), snap => {
+    snap.docChanges().forEach(c => {
+      if (c.type === "added") {
+        pc.addIceCandidate(c.doc.data());
+      }
+    });
+  });
+}
+
+/* ========= استقبال مكالمة ========= */
+onSnapshot(collection(db, "calls"), snap => {
+  snap.forEach(async d => {
+    const data = d.data();
+    if (
+      data.to === currentUser?.email &&
+      data.status === "calling"
+    ) {
+      callDocRef = d.ref;
+      callerName.innerText = "من: " + data.from;
+      incomingCall.style.display = "block";
+    }
+  });
+});
+
+/* ========= قبول ========= */
+window.acceptCall = async () => {
+  incomingCall.style.display = "none";
+  isCaller = false;
+
+  localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  pc = new RTCPeerConnection(rtcConfig);
+
+  localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+  pc.ontrack = e => remoteAudio.srcObject = e.streams[0];
+
+  pc.onicecandidate = e => {
+    if (e.candidate) {
+      addDoc(collection(callDocRef, "candidates"), e.candidate.toJSON());
+    }
+  };
+
+  onSnapshot(collection(callDocRef, "offer"), async snap => {
+    snap.forEach(async d => {
+      await pc.setRemoteDescription(d.data());
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await addDoc(collection(callDocRef, "answer"), answer);
+      callStatus.innerText = "🔊 تم الاتصال";
+      startCallTimer();
+    });
+  });
+};
+
+/* ========= رفض ========= */
+window.rejectCall = async () => {
+  incomingCall.style.display = "none";
+  if (callDocRef) {
+    await updateDoc(callDocRef, { status: "rejected" });
+  }
+};
+
+/* ========= إنهاء ========= */
+window.hangUp = () => {
+  if (pc) pc.close();
+  if (localStream) localStream.getTracks().forEach(t => t.stop());
+  clearInterval(callTimer);
+  callStatus.innerText = "❌ انتهت المكالمة";
+};
+
+/* ========= مؤقّت 3 دقائق ========= */
+function startCallTimer() {
+  let seconds = 180;
+  clearInterval(callTimer);
+
+  callTimer = setInterval(() => {
+    callStatus.innerText = "⏱️ المتبقي: " + seconds + " ثانية";
+    seconds--;
+    if (seconds < 0) hangUp();
+  }, 1000);
+}
+</script>
+
+</body>
+</html>
